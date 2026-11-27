@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>วางแผนการลงทุน (ฉบับเข้าใจง่าย)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="p-4 md:p-8">
+
+  <div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- หัวข้อแอป -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
+            เข้าใจง่าย • ใช้งานได้ทันที
+          </span>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-800">วางแผนการลงทุนแบบยืดหยุ่น</h1>
+        <p class="text-sm text-slate-500 mt-1">
+          จำลองแผนการลงทุนตามระดับความเสี่ยงและสัดส่วนพอร์ต ปรับแก้ตัวเลขเงินออมและผลตอบแทนรายปีได้อิสระ
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="btnExportCSV" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+          ดาวน์โหลด Excel (CSV)
+        </button>
+        <button id="btnLoadExcel" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+          รีเซ็ตเป็นค่าตัวอย่าง
+        </button>
+      </div>
+    </div>
+
+    <!-- ขั้นตอนที่ 1 & 2: ตั้งค่าเริ่มต้น และ เลือกพอร์ต -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+
+      <!-- ขั้นตอนที่ 1: ข้อมูลของคุณ -->
+      <div class="md:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">1</span>
+          <h2 class="text-lg font-bold text-slate-800">ข้อมูลเริ่มต้นของคุณ</h2>
+        </div>
+
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">เงินก้อนแรกที่มีวันนี้ (บาท)</label>
+            <input id="inpInitial" type="text" inputmode="numeric" value="1,000,000"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-blue-500 focus:outline-none text-base font-semibold text-slate-800" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">อายุปัจจุบัน (ปี)</label>
+              <input id="inpStartAge" type="number" min="1" max="99" value="30"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-blue-500 focus:outline-none text-base font-semibold text-slate-800" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">จำนวนปีที่ลงทุน</label>
+              <input id="inpYears" type="number" min="1" max="60" value="10"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-blue-500 focus:outline-none text-base font-semibold text-slate-800" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">ตั้งใจออมเพิ่มปีละ (บาท)</label>
+            <div class="flex gap-2">
+              <input id="inpYearlySave" type="text" inputmode="numeric" value="100,000"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-blue-500 focus:outline-none text-base font-semibold text-slate-800" />
+              <button id="btnApplySaveAll" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold whitespace-nowrap">
+                ใช้เท่ากันทุกปี
+              </button>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">*สามารถไปแก้แยกแต่ละปีในตารางด้านล่างได้</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ขั้นตอนที่ 2: เลือกพอร์ตการลงทุน และจำลองผลตอบแทน -->
+      <div class="md:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">2</span>
+            <h2 class="text-lg font-bold text-slate-800">เลือกสัดส่วนพอร์ต & จำลองผลตอบแทน</h2>
+          </div>
+          <button id="btnToggleRefModal" class="text-xs font-semibold text-blue-600 hover:underline">
+            ดูตารางความเสี่ยงทั้ง 11 พอร์ต ▼
+          </button>
+        </div>
+
+        <!-- ตัวเลือกพอร์ตแบบเข้าใจง่าย + ป้อนค่าผลตอบแทนเอง -->
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">เลือกระดับความเสี่ยงพอร์ตที่คุณรับได้</label>
+            <select id="selPortfolio" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-800 focus:border-blue-500 focus:outline-none">
+              <!-- สร้างจาก JS -->
+            </select>
+          </div>
+
+          <!-- ป้อนค่าผลตอบแทนเองนอกเหนือจากพอร์ต -->
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">หรือกำหนดผลตอบแทนที่คาดหวังเอง (% ต่อปี)</label>
+            <div class="flex gap-2">
+              <div class="relative w-full">
+                <input id="inpCustomRate" type="number" step="0.1" value="8.0"
+                  class="w-full px-3.5 py-2 pr-8 rounded-xl border border-slate-300 focus:border-blue-500 focus:outline-none text-base font-semibold text-blue-700" />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">%</span>
+              </div>
+              <button id="btnApplyCustomRate" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap transition shadow-sm">
+                ใช้เท่ากันทุกปี
+              </button>
+            </div>
+          </div>
+
+          <!-- แสดงตัวเลข 3 สภาวะของพอร์ตที่เลือก -->
+          <div class="grid grid-cols-3 gap-3 pt-1">
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-center">
+              <div class="text-xs text-blue-700 font-medium">ผลตอบแทนระยะยาว</div>
+              <div id="boxLongTerm" class="text-xl font-bold text-blue-700 mt-0.5">+8.0%</div>
+              <div class="text-[11px] text-blue-500">ค่าเฉลี่ยต่อปีที่คาดหวัง</div>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center">
+              <div class="text-xs text-amber-800 font-medium">ถ้าเจอ "ปีแย่"</div>
+              <div id="boxBadYear" class="text-xl font-bold text-amber-700 mt-0.5">-15.0%</div>
+              <div class="text-[11px] text-amber-600">ตลาดตกทั่วไป</div>
+            </div>
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-center">
+              <div class="text-xs text-rose-800 font-medium">ถ้าเจอ "ปีวิกฤติ"</div>
+              <div id="boxCrisisYear" class="text-xl font-bold text-rose-700 mt-0.5">-40.0%</div>
+              <div class="text-[11px] text-rose-600">วิกฤติเศรษฐกิจใหญ่</div>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 pt-1">*เลือกจากพอร์ต พิมพ์ % เองด้านบน หรือแก้ไขแยกแต่ละปีในตารางด้านล่างได้ตามต้องการ</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ตารางอ้างอิง 11 พอร์ต (ซ่อน/เปิดดูได้) -->
+    <div id="refTableContainer" class="hidden bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-800">ตารางความเสี่ยงที่ต้องพร้อมรับ เมื่อเทียบกับผลตอบแทนที่หวังได้ (Avenger Planner)</h3>
+        <span class="text-xs text-slate-500">คลิกที่แถวใดก็ได้เพื่อเลือกพอร์ตนั้น</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <th class="py-2 px-3 text-left">ประเภทพอร์ต</th>
+              <th class="py-2 px-3 text-center bg-emerald-50">ตราสารหนี้</th>
+              <th class="py-2 px-3 text-center bg-rose-50">หุ้น</th>
+              <th class="py-2 px-3 text-center bg-blue-600 text-white">ระยะยาว (% ต่อปี)</th>
+              <th class="py-2 px-3 text-center bg-amber-500 text-white">ปีแย่</th>
+              <th class="py-2 px-3 text-center bg-rose-700 text-white">ปีวิกฤติ</th>
+            </tr>
+          </thead>
+          <tbody id="refTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- สรุปผลลัพธ์เข้าใจง่าย 3 กล่อง -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+        <div class="text-xs text-slate-500">เงินต้น + เงินออมเพิ่มทั้งหมด</div>
+        <div id="sumPrincipal" class="text-xl font-bold text-slate-800 mt-1">฿0</div>
+        <div id="sumYearsText" class="text-xs text-slate-400 mt-0.5">ตลอด 31 ปี</div>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-blue-200 bg-gradient-to-br from-white to-blue-50/40">
+        <div class="text-xs text-blue-700 font-medium">เงินปลายทาง (ตามที่สมมุติ)</div>
+        <div id="sumFinalBalance" class="text-xl font-bold text-blue-700 mt-1">฿0</div>
+        <div id="sumTotalProfit" class="text-xs text-emerald-600 font-medium mt-0.5">กำไร +฿0</div>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+        <div class="text-xs text-slate-500">ผลตอบแทนเฉลี่ยต่อปี</div>
+        <div id="sumAvgReturn" class="text-xl font-bold text-slate-800 mt-1">0.00%</div>
+        <div id="sumCagrReturn" class="text-xs text-slate-400 mt-0.5">เฉลี่ยทบต้น (CAGR): 0.00%</div>
+      </div>
+    </div>
+
+    <!-- ขั้นตอนที่ 3: ตารางแผนลงทุนแบบยืดหยุ่น -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">3</span>
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">ตารางแผนลงทุนแบบยืดหยุ่น</h2>
+            <p class="text-xs text-slate-500">สามารถพิมพ์แก้ไข % ผลตอบแทน หรือเงินลงทุนเพิ่มในแต่ละปีได้ตามต้องการ</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnAddYear" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold">
+            + เพิ่มปี
+          </button>
+          <button id="btnRemoveYear" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold">
+            - ลบปีสุดท้าย
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-slate-800 text-white">
+              <th rowspan="2" class="py-2.5 px-2 text-center border-r border-slate-700 w-16">ปีที่</th>
+              <th rowspan="2" class="py-2.5 px-2 text-center border-r border-slate-700 w-20">อายุ</th>
+              <th colspan="5" class="py-2 px-3 text-center border-b border-slate-700 bg-slate-800">
+                มูลค่าพอร์ตการลงทุน (บาท)
+              </th>
+            </tr>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-300 text-xs font-bold">
+              <th class="py-2 px-3 text-right border-r border-slate-200">ต้นงวด (บาท)</th>
+              <th class="py-2 px-3 text-center border-r border-slate-200 w-36">% ผลตอบแทน</th>
+              <th class="py-2 px-3 text-right border-r border-slate-200">ผลตอบแทน (บาท)</th>
+              <th class="py-2 px-3 text-right border-r border-slate-200 w-40">ลงทุนเพิ่ม (บาท)</th>
+              <th class="py-2 px-3 text-right bg-blue-50 text-blue-900">ปลายงวด (บาท)</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200">
+            <!-- แถวข้อมูลสร้างด้วย JS -->
+          </tbody>
+          <tfoot id="tableFoot" class="bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-800">
+            <!-- แถวสรุปท้ายตาราง -->
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ตารางสัดส่วนการลงทุน 11 แบบ จากภาพ Avenger Planner
+    const PORTFOLIOS = [
+      { id: 0,  group: 'เงินฝาก / ตลาดเงิน',           bond: 100, stock: 0,   long: 2.0, bad: 2.0,   crisis: 2.0 },
+      { id: 1,  group: 'ตราสารหนี้ระยะสั้น-กลาง',      bond: 90,  stock: 10,  long: 2.6, bad: 0.3,   crisis: -2.2 },
+      { id: 2,  group: 'ตราสารหนี้ระยะสั้น-กลาง',      bond: 80,  stock: 20,  long: 3.2, bad: -1.4,  crisis: -6.4 },
+      { id: 3,  group: 'ตราสารหนี้ระยะสั้น-กลาง',      bond: 70,  stock: 30,  long: 3.8, bad: -3.1,  crisis: -10.6 },
+      { id: 4,  group: 'ตราสารหนี้ระยะกลาง เสี่ยงต่ำ',   bond: 60,  stock: 40,  long: 4.4, bad: -4.8,  crisis: -14.8 },
+      { id: 5,  group: 'ตราสารหนี้ระยะกลาง เสี่ยงต่ำ',   bond: 50,  stock: 50,  long: 5.0, bad: -6.5,  crisis: -19.0 },
+      { id: 6,  group: 'พอร์ตเสี่ยงปานกลาง',           bond: 40,  stock: 60,  long: 5.6, bad: -8.2,  crisis: -23.2 },
+      { id: 7,  group: 'พอร์ตเสี่ยงปานกลาง',           bond: 30,  stock: 70,  long: 6.2, bad: -9.9,  crisis: -27.4 },
+      { id: 8,  group: 'พอร์ตเสี่ยงสูง',               bond: 20,  stock: 80,  long: 6.8, bad: -11.6, crisis: -31.6 },
+      { id: 9,  group: 'พอร์ตเสี่ยงสูง',               bond: 10,  stock: 90,  long: 7.4, bad: -13.3, crisis: -35.8 },
+      { id: 10, group: 'พอร์ตหุ้น 100% (เสี่ยงสูงมาก)',  bond: 0,   stock: 100, long: 8.0, bad: -15.0, crisis: -40.0 }
+    ];
+
+    let state = {
+      initialCapital: 1000000,
+      startAge: 30,
+      yearlySaveDefault: 100000,
+      selectedPortfolioIndex: 10,
+      customRate: 8.0,
+      rows: []
+    };
+
+    // ข้อมูลเริ่มต้น (10 ปี)
+    function createExcelDefaultRows() {
+      const rows = [];
+      const p = PORTFOLIOS[state.selectedPortfolioIndex] || PORTFOLIOS[10];
+      const defaultRate = state.customRate ?? p.long;
+      for (let y = 1; y <= 10; y++) {
+        rows.push({
+          rate: defaultRate,
+          save: state.yearlySaveDefault || 100000
+        });
+      }
+      return rows;
+    }
+
+    function fmtMoney(n) {
+      if (n === null || n === undefined || isNaN(n)) return '-';
+      return new Intl.NumberFormat('th-TH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(n);
+    }
+
+    function fmtShortMoney(n) {
+      if (n === null || n === undefined || isNaN(n)) return '-';
+      return '฿' + new Intl.NumberFormat('th-TH', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }).format(Math.round(n));
+    }
+
+    function fmtIntComma(n) {
+      if (n === null || n === undefined || isNaN(n)) return '0';
+      return new Intl.NumberFormat('th-TH', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }).format(Number(n));
+    }
+
+    function parseCommaNumber(val) {
+      if (val === null || val === undefined) return 0;
+      const cleaned = String(val).replace(/,/g, '').trim();
+      const num = Number(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    // สร้างตัวเลือกพอร์ต และตารางอ้างอิง
+    function renderPortfolioSelector() {
+      const sel = document.getElementById('selPortfolio');
+      const refBody = document.getElementById('refTableBody');
+      sel.innerHTML = '';
+      refBody.innerHTML = '';
+
+      PORTFOLIOS.forEach((p, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${p.group} — ตราสารหนี้ ${p.bond}% : หุ้น ${p.stock}% (คาดหวังระยะยาว ${p.long}% ต่อปี)`;
+        if (idx === state.selectedPortfolioIndex) opt.selected = true;
+        sel.appendChild(opt);
+
+        const tr = document.createElement('tr');
+        tr.className = idx === state.selectedPortfolioIndex
+          ? 'bg-blue-50 font-bold cursor-pointer'
+          : 'hover:bg-slate-50 cursor-pointer';
+        tr.innerHTML = `
+          <td class="py-2 px-3">${p.group}</td>
+          <td class="py-2 px-3 text-center">${p.bond}%</td>
+          <td class="py-2 px-3 text-center">${p.stock}%</td>
+          <td class="py-2 px-3 text-center text-blue-700 font-bold">${p.long.toFixed(1)}%</td>
+          <td class="py-2 px-3 text-center ${p.bad < 0 ? 'text-amber-700' : ''}">${p.bad.toFixed(1)}%</td>
+          <td class="py-2 px-3 text-center ${p.crisis < 0 ? 'text-rose-700' : ''}">${p.crisis.toFixed(1)}%</td>
+        `;
+        tr.addEventListener('click', () => {
+          state.selectedPortfolioIndex = idx;
+          const selectedP = PORTFOLIOS[idx];
+          state.customRate = selectedP.long;
+          state.rows.forEach(r => { r.rate = selectedP.long; });
+          renderPortfolioSelector();
+          renderTable();
+        });
+        refBody.appendChild(tr);
+      });
+
+      const customOpt = document.createElement('option');
+      customOpt.value = -1;
+      customOpt.textContent = `กำหนดผลตอบแทนเอง (${Number(state.customRate).toFixed(1)}% ต่อปี)`;
+      if (state.selectedPortfolioIndex === -1) customOpt.selected = true;
+      sel.appendChild(customOpt);
+
+      const customInput = document.getElementById('inpCustomRate');
+      if (customInput) customInput.value = state.customRate;
+
+      if (state.selectedPortfolioIndex === -1) {
+        const r = Number(state.customRate) || 0;
+        document.getElementById('boxLongTerm').textContent = (r >= 0 ? '+' : '') + r.toFixed(1) + '%';
+        document.getElementById('boxBadYear').textContent = '-';
+        document.getElementById('boxCrisisYear').textContent = '-';
+      } else {
+        const current = PORTFOLIOS[state.selectedPortfolioIndex] || PORTFOLIOS[10];
+        document.getElementById('boxLongTerm').textContent = (current.long >= 0 ? '+' : '') + current.long.toFixed(1) + '%';
+        document.getElementById('boxBadYear').textContent = (current.bad >= 0 ? '+' : '') + current.bad.toFixed(1) + '%';
+        document.getElementById('boxCrisisYear').textContent = (current.crisis >= 0 ? '+' : '') + current.crisis.toFixed(1) + '%';
+      }
+    }
+
+    // คำนวณตารางทุกแถว
+    function calculateRows() {
+      let startBal = Number(state.initialCapital) || 0;
+
+      return state.rows.map((r, i) => {
+        const yearNum = i + 1;
+        const age = (Number(state.startAge) || 30) + i;
+
+        const rate = Number(r.rate) || 0;
+        const profit = startBal * (rate / 100);
+        const save = Number(r.save) || 0;
+        const endBal = startBal + profit + save;
+
+        const item = {
+          yearNum,
+          age,
+          startBal,
+          rate,
+          profit,
+          save,
+          endBal
+        };
+
+        startBal = endBal;
+        return item;
+      });
+    }
+
+    function renderTable() {
+      document.getElementById('inpInitial').value = fmtIntComma(state.initialCapital);
+      document.getElementById('inpStartAge').value = state.startAge;
+      document.getElementById('inpYears').value = state.rows.length;
+      document.getElementById('inpYearlySave').value = fmtIntComma(state.yearlySaveDefault ?? 100000);
+
+      const calc = calculateRows();
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+
+      calendarRowsRender(calc, tbody);
+      updateSummaryAndFooter(calc);
+
+      document.querySelectorAll('.cell-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          const val = e.target.value;
+
+          if (field === 'rate') {
+            state.rows[idx].rate = val === '' ? 0 : Number(val);
+          } else if (field === 'save') {
+            state.rows[idx].save = parseCommaNumber(val);
+          }
+        });
+
+        inp.addEventListener('focus', (e) => {
+          if (e.target.dataset.field === 'save') {
+            const idx = Number(e.target.dataset.idx);
+            e.target.value = state.rows[idx].save || 0;
+            e.target.select();
+          }
+        });
+
+        inp.addEventListener('blur', (e) => {
+          if (e.target.dataset.field === 'save') {
+            const idx = Number(e.target.dataset.idx);
+            e.target.value = fmtIntComma(state.rows[idx].save);
+          }
+        });
+
+        inp.addEventListener('change', () => {
+          renderTable();
+        });
+      });
+    }
+
+    function calendarRowsRender(calc, tbody) {
+      calc.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+
+        tr.innerHTML = `
+          <td class="py-2 px-2 text-center border-r border-slate-200 font-semibold text-slate-700">${row.yearNum}</td>
+          <td class="py-2 px-2 text-center border-r border-slate-200 text-slate-500">${row.age}</td>
+
+          <!-- ต้นงวด -->
+          <td class="py-2 px-3 text-right border-r border-slate-200 font-mono text-slate-700">
+            ${fmtMoney(row.startBal)}
+          </td>
+
+          <!-- % ผลตอบแทน (แก้ได้) -->
+          <td class="py-2 px-2 text-center border-r border-slate-200">
+            <div class="inline-flex items-center border border-slate-300 rounded-lg bg-white px-2 py-1 focus-within:border-blue-500">
+              <input type="number" step="0.1" data-idx="${idx}" data-field="rate" value="${row.rate}"
+                class="cell-input w-16 text-right font-mono font-semibold focus:outline-none ${row.rate < 0 ? 'text-rose-600' : 'text-blue-700'}" />
+              <span class="text-slate-400 ml-0.5 text-xs">%</span>
+            </div>
+          </td>
+
+          <!-- ผลตอบแทน (บาท) -->
+          <td class="py-2 px-3 text-right border-r border-slate-200 font-mono ${row.profit < 0 ? 'text-rose-600 font-semibold' : 'text-emerald-700'}">
+            ${row.profit >= 0 ? '+' : ''}${fmtMoney(row.profit)}
+          </td>
+
+          <!-- ลงทุนเพิ่ม (แก้ได้) -->
+          <td class="py-2 px-2 text-right border-r border-slate-200">
+            <input type="text" inputmode="numeric" data-idx="${idx}" data-field="save" value="${fmtIntComma(row.save)}"
+              class="cell-input w-32 text-right font-mono px-2 py-1 rounded-lg border border-slate-300 bg-white focus:border-blue-500 focus:outline-none" />
+          </td>
+
+          <!-- ปลายงวด -->
+          <td class="py-2 px-3 text-right font-mono font-bold text-blue-900 bg-blue-50/40">
+            ${fmtMoney(row.endBal)}
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateSummaryAndFooter(calc) {
+      let totalSave = 0;
+      let totalProfit = 0;
+      let sumRate = 0;
+
+      calc.forEach((row) => {
+        totalSave += row.save;
+        totalProfit += row.profit;
+        sumRate += row.rate;
+      });
+
+      const n = calc.length || 1;
+      const finalBal = calc.length > 0 ? calc[calc.length - 1].endBal : state.initialCapital;
+      const avgRate = sumRate / n;
+      const geoProduct = calc.reduce((acc, r) => acc * (1 + r.rate / 100), 1);
+      const cagr = (Math.pow(Math.max(0.0001, geoProduct), 1 / n) - 1) * 100;
+
+      document.getElementById('tableFoot').innerHTML = `
+        <tr>
+          <td colspan="2" class="py-3 px-3 text-center border-r border-slate-300">สรุป (${calc.length} ปี)</td>
+          <td class="py-3 px-3 text-right border-r border-slate-300 font-mono">${fmtMoney(state.initialCapital)}</td>
+          <td class="py-3 px-2 text-center border-r border-slate-300 text-blue-700">เฉลี่ย ${avgRate.toFixed(2)}%</td>
+          <td class="py-3 px-3 text-right border-r border-slate-300 font-mono text-emerald-700">+${fmtMoney(totalProfit)}</td>
+          <td class="py-3 px-3 text-right border-r border-slate-300 font-mono">${fmtMoney(totalSave)}</td>
+          <td class="py-3 px-3 text-right font-mono text-blue-900 bg-blue-100/60">${fmtMoney(finalBal)}</td>
+        </tr>
+      `;
+
+      const totalPrincipal = (Number(state.initialCapital) || 0) + totalSave;
+      document.getElementById('sumPrincipal').textContent = fmtShortMoney(totalPrincipal);
+      document.getElementById('sumYearsText').textContent = `เงินต้น ${fmtShortMoney(state.initialCapital)} + ออมเพิ่ม ${fmtShortMoney(totalSave)}`;
+      document.getElementById('sumFinalBalance').textContent = fmtShortMoney(finalBal);
+      document.getElementById('sumTotalProfit').textContent = `กำไรรวม +${fmtShortMoney(totalProfit)}`;
+      document.getElementById('sumAvgReturn').textContent = `${avgRate.toFixed(2)}% / ปี`;
+      document.getElementById('sumCagrReturn').textContent = `เฉลี่ยทบต้น (CAGR): ${cagr.toFixed(2)}%`;
+    }
+
+    // Event ข้อมูลเริ่มต้น
+    const inpInitialEl = document.getElementById('inpInitial');
+    inpInitialEl.addEventListener('focus', (e) => {
+      e.target.value = state.initialCapital || 0;
+      e.target.select();
+    });
+    inpInitialEl.addEventListener('blur', (e) => {
+      state.initialCapital = Math.max(0, parseCommaNumber(e.target.value));
+      e.target.value = fmtIntComma(state.initialCapital);
+    });
+    inpInitialEl.addEventListener('change', (e) => {
+      state.initialCapital = Math.max(0, parseCommaNumber(e.target.value));
+      renderTable();
+    });
+
+    document.getElementById('inpStartAge').addEventListener('change', (e) => {
+      state.startAge = Math.max(1, Number(e.target.value) || 30);
+      renderTable();
+    });
+
+    const inpYearlySaveEl = document.getElementById('inpYearlySave');
+    inpYearlySaveEl.addEventListener('focus', (e) => {
+      e.target.value = state.yearlySaveDefault ?? 0;
+      e.target.select();
+    });
+    inpYearlySaveEl.addEventListener('blur', (e) => {
+      state.yearlySaveDefault = Math.max(0, parseCommaNumber(e.target.value));
+      e.target.value = fmtIntComma(state.yearlySaveDefault);
+    });
+    inpYearlySaveEl.addEventListener('change', (e) => {
+      state.yearlySaveDefault = Math.max(0, parseCommaNumber(e.target.value));
+      e.target.value = fmtIntComma(state.yearlySaveDefault);
+    });
+
+    document.getElementById('inpYears').addEventListener('change', (e) => {
+      const count = Math.min(60, Math.max(1, Number(e.target.value) || 10));
+      const p = PORTFOLIOS[state.selectedPortfolioIndex] || PORTFOLIOS[10];
+      while (state.rows.length < count) {
+        const last = state.rows[state.rows.length - 1] || { rate: p.long, save: state.yearlySaveDefault || 100000 };
+        state.rows.push({ rate: last.rate, save: last.save });
+      }
+      if (state.rows.length > count) {
+        state.rows = state.rows.slice(0, count);
+      }
+      renderTable();
+    });
+
+    document.getElementById('btnApplySaveAll').addEventListener('click', () => {
+      const amount = Math.max(0, parseCommaNumber(document.getElementById('inpYearlySave').value));
+      state.yearlySaveDefault = amount;
+      state.rows.forEach(r => { r.save = amount; });
+      renderTable();
+    });
+
+    document.getElementById('selPortfolio').addEventListener('change', (e) => {
+      const idx = Number(e.target.value);
+      state.selectedPortfolioIndex = idx;
+      if (idx >= 0 && PORTFOLIOS[idx]) {
+        const p = PORTFOLIOS[idx];
+        state.customRate = p.long;
+        state.rows.forEach(r => { r.rate = p.long; });
+      } else {
+        document.getElementById('inpCustomRate').focus();
+      }
+      renderPortfolioSelector();
+      renderTable();
+    });
+
+    function applyCustomRateToAll() {
+      const val = Number(document.getElementById('inpCustomRate').value);
+      const rate = isNaN(val) ? 0 : val;
+      state.customRate = rate;
+      const matchedIdx = PORTFOLIOS.findIndex(p => p.long === rate);
+      state.selectedPortfolioIndex = matchedIdx !== -1 ? matchedIdx : -1;
+      state.rows.forEach(r => { r.rate = rate; });
+      renderPortfolioSelector();
+      renderTable();
+    }
+
+    document.getElementById('inpCustomRate').addEventListener('change', applyCustomRateToAll);
+    document.getElementById('btnApplyCustomRate').addEventListener('click', applyCustomRateToAll);
+
+    document.getElementById('btnToggleRefModal').addEventListener('click', () => {
+      const box = document.getElementById('refTableContainer');
+      box.classList.toggle('hidden');
+    });
+
+    // เพิ่ม/ลบปี
+    document.getElementById('btnAddYear').addEventListener('click', () => {
+      const last = state.rows[state.rows.length - 1] || { rate: state.customRate ?? 8.0, save: 100000 };
+      state.rows.push({ rate: last.rate, save: last.save });
+      renderTable();
+    });
+
+    document.getElementById('btnRemoveYear').addEventListener('click', () => {
+      if (state.rows.length > 1) {
+        state.rows.pop();
+        renderTable();
+      }
+    });
+
+    // รีเซ็ตเป็นค่าตัวอย่างจากไฟล์ Excel ต้นฉบับ
+    document.getElementById('btnLoadExcel').addEventListener('click', () => {
+      state.initialCapital = 1000000;
+      state.startAge = 30;
+      state.yearlySaveDefault = 100000;
+      state.selectedPortfolioIndex = 10;
+      state.customRate = 8.0;
+      state.rows = createExcelDefaultRows();
+      renderPortfolioSelector();
+      renderTable();
+    });
+
+    // ส่งออก CSV เปิดใน Excel
+    document.getElementById('btnExportCSV').addEventListener('click', () => {
+      const calc = calculateRows();
+      const headers = ['ปีที่', 'อายุ', 'ต้นงวด (บาท)', '% ผลตอบแทน', 'ผลตอบแทน (บาท)', 'ลงทุนเพิ่ม (บาท)', 'ปลายงวด (บาท)'];
+      const lines = [headers.join(',')];
+      calc.forEach(r => {
+        lines.push([
+          r.yearNum,
+          r.age,
+          r.startBal.toFixed(2),
+          r.rate.toFixed(2) + '%',
+          r.profit.toFixed(2),
+          r.save.toFixed(2),
+          r.endBal.toFixed(2)
+        ].join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'แผนลงทุนแบบยืดหยุ่น.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // เริ่มทำงาน
+    state.rows = createExcelDefaultRows();
+    renderPortfolioSelector();
+    renderTable();
+  </script>
+</body>
+</html>
