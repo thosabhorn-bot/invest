@@ -651,37 +651,101 @@
       renderTable();
     });
 
-    // ส่งออกไฟล์ Excel (.xlsx) แบบผูกสูตรคำนวณอัตโนมัติ
+    // ส่งออกไฟล์ Excel (.xlsx) แบบผูกสูตรคำนวณอัตโนมัติ (ไม่ใช้ v คู่กับ f เพื่อป้องกัน Excel แจ้งเตือนไฟล์เสียหาย/Repaired Records)
     function exportToExcelWithFormulas() {
       const calc = calculateRows();
       const n = calc.length;
 
       if (typeof XLSX !== 'undefined') {
-        const ws = {};
-        const headers = ['ปีที่', 'อายุ', 'ต้นงวด (บาท)', '% ผลตอบแทน', 'ผลตอบแทน (บาท)', 'ลงทุนเพิ่ม (บาท)', 'ปลายงวด (บาท)'];
-        const cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
-
-        headers.forEach((h, cIdx) => {
-          ws[`${cols[cIdx]}1`] = { t: 's', v: h };
-        });
+        const aoa = [
+          ['ปีที่', 'อายุ', 'ต้นงวด (บาท)', '% ผลตอบแทน', 'ผลตอบแทน (บาท)', 'ลงทุนเพิ่ม (บาท)', 'ปลายงวด (บาท)']
+        ];
 
         calc.forEach((r, i) => {
           const rowNum = i + 2; // ข้อมูลเริ่มแถวที่ 2
-          const rateDecimal = r.rate / 100;
+          const rateDecimal = Number((r.rate / 100).toFixed(6));
 
-          // A: ปีที่
-          ws[`A${rowNum}`] = { t: 'n', v: r.yearNum };
-          // B: อายุ (ปีแรกเป็นค่าเริ่มต้น ปีถัดไปผูกสูตร =Bก่อนหน้า+1)
-          ws[`B${rowNum}`] = i === 0
-            ? { t: 'n', v: r.age }
-            : { t: 'n', f: `B${rowNum - 1}+1`, v: r.age };
-          // C: ต้นงวด (ปีแรกเป็นเงินก้อนแรก ปีถัดไปผูกสูตร =ปลายงวดของปีก่อนหน้า)
-          ws[`C${rowNum}`] = i === 0
-            ? { t: 'n', v: r.startBal, z: '#,##0.00' }
-            : { t: 'n', f: `G${rowNum - 1}`, v: r.startBal, z: '#,##0.00' };
-          // D: % ผลตอบแทน
-          ws[`D${rowNum}`] = { t: 'n', v: rateDecimal, z: '0.00%' };
-          // E: ผลตอบแทน (บาท) ผูกสูตร =ต้นงวด*ผลตอบแทน%
-          ws[`E${rowNum}`] = { t: 'n', f: `C${rowNum}*D${rowNum}`, v: r.profit, z: '#,##0.00' };
-          // F: ลงทุนเพิ่ม (บาท)
-          ws[`F${rowNum}`] = { t: 'n', v: r.save, z: '#,##0.00' };
+          aoa.push([
+            r.yearNum,
+            i === 0 ? r.age : { f: `B${rowNum - 1}+1` },
+            i === 0 ? { t: 'n', v: r.startBal, z: '#,##0.00' } : { f: `G${rowNum - 1}`, z: '#,##0.00' },
+            { t: 'n', v: rateDecimal, z: '0.00%' },
+            { f: `C${rowNum}*D${rowNum}`, z: '#,##0.00' },
+            { t: 'n', v: r.save, z: '#,##0.00' },
+            { f: `C${rowNum}+E${rowNum}+F${rowNum}`, z: '#,##0.00' }
+          ]);
+        });
+
+        // แถวสรุปท้ายตาราง
+        const lastDataRow = n + 1;
+        aoa.push([
+          `สรุป (${n} ปี)`,
+          '',
+          { f: 'C2', z: '#,##0.00' },
+          { f: `AVERAGE(D2:D${lastDataRow})`, z: '0.00%' },
+          { f: `SUM(E2:E${lastDataRow})`, z: '#,##0.00' },
+          { f: `SUM(F2:F${lastDataRow})`, z: '#,##0.00' },
+          { f: `G${lastDataRow}`, z: '#,##0.00' }
+        ]);
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!cols'] = [
+          { wch: 12 },
+          { wch: 10 },
+          { wch: 18 },
+          { wch: 14 },
+          { wch: 18 },
+          { wch: 18 },
+          { wch: 20 }
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'InvestmentPlan');
+        XLSX.writeFile(wb, 'แผนลงทุนแบบยืดหยุ่น.xlsx');
+        return;
+      }
+
+      // กรณีออฟไลน์โหลดไลบรารี XLSX ไม่ได้ จะส่งออกเป็น CSV ที่ผูกสูตร Excel แทน
+      const headers = ['ปีที่', 'อายุ', 'ต้นงวด (บาท)', '% ผลตอบแทน', 'ผลตอบแทน (บาท)', 'ลงทุนเพิ่ม (บาท)', 'ปลายงวด (บาท)'];
+      const lines = [headers.join(',')];
+      calc.forEach((r, i) => {
+        const rowNum = i + 2;
+        lines.push([
+          r.yearNum,
+          i === 0 ? r.age : `=B${rowNum - 1}+1`,
+          i === 0 ? r.startBal.toFixed(2) : `=G${rowNum - 1}`,
+          (r.rate / 100).toFixed(4),
+          `=C${rowNum}*D${rowNum}`,
+          r.save.toFixed(2),
+          `=C${rowNum}+E${rowNum}+F${rowNum}`
+        ].join(','));
+      });
+      const lastDataRow = n + 1;
+      lines.push([
+        `สรุป (${n} ปี)`,
+        '',
+        '=C2',
+        `=AVERAGE(D2:D${lastDataRow})`,
+        `=SUM(E2:E${lastDataRow})`,
+        `=SUM(F2:F${lastDataRow})`,
+        `=G${lastDataRow}`
+      ].join(','));
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'แผนลงทุนแบบยืดหยุ่น.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('btnExportCSV').addEventListener('click', exportToExcelWithFormulas);
+    document.getElementById('btnExportCSVBottom').addEventListener('click', exportToExcelWithFormulas);
+
+    // เริ่มทำงาน
+    state.rows = createExcelDefaultRows();
+    renderPortfolioSelector();
+    renderTable();
+  </script>
+</body>
+</html>
