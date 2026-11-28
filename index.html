@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>วางแผนการลงทุน (ฉบับเข้าใจง่าย)</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
@@ -651,14 +651,85 @@
       renderTable();
     });
 
-    // ส่งออกไฟล์ Excel (.xlsx) แบบผูกสูตรคำนวณอัตโนมัติ (ไม่ใช้ v คู่กับ f เพื่อป้องกัน Excel แจ้งเตือนไฟล์เสียหาย/Repaired Records)
+    // ส่งออกไฟล์ Excel (.xlsx) แบบผูกสูตรคำนวณอัตโนมัติ พร้อมตกแต่งสีหัวตารางและช่องด้านซ้ายเป็นสีน้ำเงิน ตัวอักษรสีขาว
     function exportToExcelWithFormulas() {
       const calc = calculateRows();
       const n = calc.length;
 
       if (typeof XLSX !== 'undefined') {
+        const borderThin = {
+          top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+        };
+
+        // สไตล์หัวตาราง: พื้นหลังสีน้ำเงิน ตัวอักษรสีขาว ตัวหนา จัดกึ่งกลาง
+        const headerStyle = {
+          fill: { patternType: 'solid', fgColor: { rgb: '1E40AF' } },
+          font: { name: 'Sarabun', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: borderThin
+        };
+
+        // สไตล์ช่องด้านซ้าย (คอลัมน์ ปีที่ และ อายุ): พื้นหลังสีน้ำเงิน ตัวอักษรสีขาว ตัวหนา จัดกึ่งกลาง
+        const leftColStyle = {
+          fill: { patternType: 'solid', fgColor: { rgb: '1D4ED8' } },
+          font: { name: 'Sarabun', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: borderThin
+        };
+
+        // สไตล์ช่องตัวเลขทั่วไป
+        const moneyStyle = {
+          font: { name: 'Sarabun', sz: 11, color: { rgb: '1E293B' } },
+          alignment: { horizontal: 'right', vertical: 'center' },
+          numFmt: '#,##0.00',
+          border: borderThin
+        };
+
+        const rateStyle = {
+          font: { name: 'Sarabun', sz: 11, bold: true, color: { rgb: '1D4ED8' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          numFmt: '0.00%',
+          border: borderThin
+        };
+
+        const endBalStyle = {
+          fill: { patternType: 'solid', fgColor: { rgb: 'EFF6FF' } },
+          font: { name: 'Sarabun', sz: 11, bold: true, color: { rgb: '1E3A8A' } },
+          alignment: { horizontal: 'right', vertical: 'center' },
+          numFmt: '#,##0.00',
+          border: borderThin
+        };
+
+        // สไตล์แถวสรุปท้ายตาราง
+        const footerLeftStyle = {
+          fill: { patternType: 'solid', fgColor: { rgb: '1E3A8A' } },
+          font: { name: 'Sarabun', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: borderThin
+        };
+
+        const footerMoneyStyle = {
+          fill: { patternType: 'solid', fgColor: { rgb: 'DBEAFE' } },
+          font: { name: 'Sarabun', sz: 11, bold: true, color: { rgb: '1E3A8A' } },
+          alignment: { horizontal: 'right', vertical: 'center' },
+          numFmt: '#,##0.00',
+          border: borderThin
+        };
+
+        const footerRateStyle = {
+          fill: { patternType: 'solid', fgColor: { rgb: 'DBEAFE' } },
+          font: { name: 'Sarabun', sz: 11, bold: true, color: { rgb: '1E3A8A' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          numFmt: '0.00%',
+          border: borderThin
+        };
+
+        const headers = ['ปีที่', 'อายุ', 'ต้นงวด (บาท)', '% ผลตอบแทน', 'ผลตอบแทน (บาท)', 'ลงทุนเพิ่ม (บาท)', 'ปลายงวด (บาท)'];
         const aoa = [
-          ['ปีที่', 'อายุ', 'ต้นงวด (บาท)', '% ผลตอบแทน', 'ผลตอบแทน (บาท)', 'ลงทุนเพิ่ม (บาท)', 'ปลายงวด (บาท)']
+          headers.map(h => ({ t: 's', v: h, s: headerStyle }))
         ];
 
         calc.forEach((r, i) => {
@@ -666,26 +737,30 @@
           const rateDecimal = Number((r.rate / 100).toFixed(6));
 
           aoa.push([
-            r.yearNum,
-            i === 0 ? r.age : { f: `B${rowNum - 1}+1` },
-            i === 0 ? { t: 'n', v: r.startBal, z: '#,##0.00' } : { f: `G${rowNum - 1}`, z: '#,##0.00' },
-            { t: 'n', v: rateDecimal, z: '0.00%' },
-            { f: `C${rowNum}*D${rowNum}`, z: '#,##0.00' },
-            { t: 'n', v: r.save, z: '#,##0.00' },
-            { f: `C${rowNum}+E${rowNum}+F${rowNum}`, z: '#,##0.00' }
+            { t: 'n', v: r.yearNum, s: leftColStyle },
+            i === 0
+              ? { t: 'n', v: r.age, s: leftColStyle }
+              : { f: `B${rowNum - 1}+1`, s: leftColStyle },
+            i === 0
+              ? { t: 'n', v: r.startBal, z: '#,##0.00', s: moneyStyle }
+              : { f: `G${rowNum - 1}`, z: '#,##0.00', s: moneyStyle },
+            { t: 'n', v: rateDecimal, z: '0.00%', s: rateStyle },
+            { f: `C${rowNum}*D${rowNum}`, z: '#,##0.00', s: moneyStyle },
+            { t: 'n', v: r.save, z: '#,##0.00', s: moneyStyle },
+            { f: `C${rowNum}+E${rowNum}+F${rowNum}`, z: '#,##0.00', s: endBalStyle }
           ]);
         });
 
         // แถวสรุปท้ายตาราง
         const lastDataRow = n + 1;
         aoa.push([
-          `สรุป (${n} ปี)`,
-          '',
-          { f: 'C2', z: '#,##0.00' },
-          { f: `AVERAGE(D2:D${lastDataRow})`, z: '0.00%' },
-          { f: `SUM(E2:E${lastDataRow})`, z: '#,##0.00' },
-          { f: `SUM(F2:F${lastDataRow})`, z: '#,##0.00' },
-          { f: `G${lastDataRow}`, z: '#,##0.00' }
+          { t: 's', v: `สรุป (${n} ปี)`, s: footerLeftStyle },
+          { t: 's', v: '', s: footerLeftStyle },
+          { f: 'C2', z: '#,##0.00', s: footerMoneyStyle },
+          { f: `AVERAGE(D2:D${lastDataRow})`, z: '0.00%', s: footerRateStyle },
+          { f: `SUM(E2:E${lastDataRow})`, z: '#,##0.00', s: footerMoneyStyle },
+          { f: `SUM(F2:F${lastDataRow})`, z: '#,##0.00', s: footerMoneyStyle },
+          { f: `G${lastDataRow}`, z: '#,##0.00', s: footerMoneyStyle }
         ]);
 
         const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -693,11 +768,12 @@
           { wch: 12 },
           { wch: 10 },
           { wch: 18 },
-          { wch: 14 },
+          { wch: 15 },
           { wch: 18 },
           { wch: 18 },
           { wch: 20 }
         ];
+        ws['!rows'] = [{ hpt: 26 }];
 
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'InvestmentPlan');
